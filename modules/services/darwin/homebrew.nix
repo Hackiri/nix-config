@@ -70,9 +70,9 @@ in {
         require_sha = true;
       };
       onActivation = {
-        # Report unmanaged packages and abort activation rather than deleting
-        # applications or their support files.
-        cleanup = "check";
+        # Uninstall packages not declared here on activation. Unlike "zap",
+        # app support files and preferences are kept.
+        cleanup = "uninstall";
         # Disabled for reproducibility -- brew updates are independent of flake.lock pins.
         # Update Homebrew metadata by updating the flake inputs.
         autoUpdate = false;
@@ -135,7 +135,6 @@ in {
           "podman-desktop"
           "opencode-desktop" # Open source IDE
           "codex"
-          "supacode"
 
           # Productivity
           "raycast" # Spotlight replacement
