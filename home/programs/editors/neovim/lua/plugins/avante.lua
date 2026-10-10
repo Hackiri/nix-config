@@ -18,6 +18,7 @@ return {
   enabled = copilot_setup(),
   dependencies = {
     "zbirenbaum/copilot.lua",
+    { "ColinKennedy/mega.cmdparse", dependencies = { "ColinKennedy/mega.logging" } },
   },
   opts = {
     -- Use Copilot as provider (leverages existing subscription, no extra API key)
