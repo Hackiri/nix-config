@@ -49,6 +49,9 @@ in {
 
       sessionVariables = {
         KUBE_EDITOR = "nvim";
+        # client-go watch-list streams hang through the Omni kube proxy, so
+        # kubectl wait / rollout status time out even on Ready resources.
+        KUBE_FEATURE_WatchListClient = "false";
       };
 
       # k9s configuration
