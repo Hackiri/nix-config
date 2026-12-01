@@ -13,7 +13,13 @@
 
     # Shell
     shellcheck.enable = true;
-    shfmt.enable = true;
+    shfmt = {
+      enable = true;
+      # treefmt-nix changed the defaults to tabs/no-simplify; keep the
+      # repo's existing 2-space, simplified style explicit.
+      indent_size = 2;
+      simplify = true;
+    };
 
     # Other
     prettier.enable = true;
