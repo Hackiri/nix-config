@@ -19,9 +19,10 @@
     # Code statistics
     tokei # Fast code statistics
 
-    # Git hook runner. Kept persistent (not just in devShells) so
+    # Git hook runner (Rust pre-commit replacement; avoids pre-commit's
+    # dotnet source build). Kept persistent (not just in devShells) so
     # .git/hooks/pre-commit keeps working outside `nix develop` and
     # survives nix-collect-garbage.
-    pre-commit
+    prek
   ];
 }

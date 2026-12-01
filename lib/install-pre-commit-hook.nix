@@ -6,7 +6,7 @@ pkgs.writeShellApplication {
   name = "install-pre-commit-hook";
   runtimeInputs = [
     pkgs.git
-    pkgs.pre-commit
+    pkgs.prek
   ];
   text = ''
     set -euo pipefail
@@ -70,12 +70,12 @@ pkgs.writeShellApplication {
             ARGS=(hook-impl --config="$HERE/pre-commit-config.json" --hook-type=pre-commit)
             ARGS+=(--hook-dir "$HERE" -- "$@")
 
-            if ! command -v pre-commit >/dev/null 2>&1; then
-              echo "pre-commit not on PATH. Rebuild your home-manager generation (pre-commit is in home.packages) or rerun install-pre-commit-hook inside 'nix develop'." >&2
+            if ! command -v prek >/dev/null 2>&1; then
+              echo "prek not on PATH. Rebuild your home-manager generation (prek is in home.packages) or rerun install-pre-commit-hook inside 'nix develop'." >&2
               exit 1
             fi
 
-            pre-commit "''${ARGS[@]}"
+            prek "''${ARGS[@]}"
             status=$?
 
             if [ "$status" -ne 0 ]; then

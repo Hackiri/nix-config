@@ -421,7 +421,7 @@ just check
 
 ### Pre-commit Hooks
 
-This configuration uses [git-hooks.nix](https://github.com/cachix/git-hooks.nix) for reproducible pre-commit checks and tool provisioning:
+This configuration uses [git-hooks.nix](https://github.com/cachix/git-hooks.nix) for reproducible pre-commit checks and tool provisioning. Hooks run with [prek](https://github.com/j178/prek), a Rust drop-in replacement for `pre-commit` (the Python `pre-commit` package pulls a from-source .NET SDK build on Darwin):
 
 **Enabled hooks:**
 
@@ -437,7 +437,7 @@ If you use a custom Git hooks directory via `core.hooksPath`, the dev shell will
 Run checks manually:
 
 ```bash
-nix develop --command pre-commit run --all-files
+nix develop --command prek run --all-files
 ```
 
 Install a repo-specific commit hook into the active hooks directory:

@@ -124,7 +124,7 @@
               buildInputs =
                 preCommitCheck.enabledPackages
                 ++ [
-                  pkgs.pre-commit
+                  pkgs.prek
                   installPreCommitHook
                   pkgs.just
                   pkgs.nh
@@ -148,7 +148,7 @@
                   hooks_path="$(git config core.hooksPath || true)"
                   if [ -n "$hooks_path" ]; then
                     echo "git-hooks.nix: skipping hook installation because core.hooksPath is set to '$hooks_path'."
-                    echo "Run 'pre-commit run --all-files' manually, or use 'install-pre-commit-hook' for a repo-specific hook."
+                    echo "Run 'prek run --all-files' manually, or use 'install-pre-commit-hook' for a repo-specific hook."
                   fi
                 fi
               '';

@@ -216,7 +216,7 @@
       dots = "z ~/nix-config";
 
       # Pre-commit
-      pcmit = "pre-commit run --all-files -c .pre-commit-config.yaml";
+      pcmit = "prek run --all-files -c .pre-commit-config.yaml";
       pcinstall = "install-pre-commit-hook";
 
       # Tmux/Sesh aliases
