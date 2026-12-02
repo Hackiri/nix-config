@@ -128,6 +128,8 @@
                   installPreCommitHook
                   pkgs.just
                   pkgs.nh
+                  # `just check` runs tests/*.py and scripts/validate-sops.py here.
+                  (pkgs.python3.withPackages (ps: [ps.pyyaml]))
                 ];
               shellHook = ''
                 if git rev-parse --git-dir >/dev/null 2>&1; then
