@@ -15,7 +15,10 @@ result="$(
   FLAKE_REF="$flake_ref" nix eval --impure --raw --expr '
     let
       flake = builtins.getFlake (builtins.getEnv "FLAKE_REF");
-      inventory = flake.hostInventory;
+      inventory = import "${flake}/lib/host-inventory.nix" {
+        hostsDir = "${flake}/hosts";
+        defaultUsername = "wm";
+      };
       hosts = builtins.attrValues inventory;
       darwinHosts = builtins.filter (host: host.type == "darwin") hosts;
       nixosHosts = builtins.filter (host: host.type == "nixos") hosts;

@@ -161,7 +161,9 @@
 
       flake = {
         # Auto-discovered from complete hosts/* definitions and validated once.
-        inherit (builders) hostInventory;
+        # The host inventory itself is not a flake output: it has no flake schema,
+        # so `nix flake check` would report it as unchecked. Tests import
+        # lib/host-inventory.nix directly.
         inherit (builders.discoverHosts) darwinConfigurations nixosConfigurations;
 
         templates = {

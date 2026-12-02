@@ -29,7 +29,10 @@ build_agent_package() {
           zsh.enable = false;
         };
         hostName = "mbp2";
-        hostInventory = flake.hostInventory;
+        hostInventory = import ./lib/host-inventory.nix {
+          hostsDir = ./hosts;
+          defaultUsername = "wm";
+        };
         inherit (pkgs) lib;
         inherit pkgs;
       };
