@@ -133,7 +133,12 @@ grep -qxF '# Managed by nix-config direnv auto-shell' .envrc
 grep -q 'shellNames = \[ "python" \];' "$cache_dir/flake.nix"
 grep -q 'url = "path:.*/nix-config/lib";' "$cache_dir/flake.nix"
 grep -q 'nixConfig + "/devshells.nix"' "$cache_dir/flake.nix"
-nix flake lock "$cache_dir" >/dev/null
+lock_log="$(mktemp)"
+nix flake lock "$cache_dir" >/dev/null 2>"$lock_log" || {
+  cat "$lock_log" >&2
+  exit 1
+}
+rm -f "$lock_log"
 nix develop "$cache_dir" --no-update-lock-file --command true
 print -r -- '# stale sentinel' >> "$cache_dir/flake.nix"
 _direnv_gen_flake "$cache_dir" python

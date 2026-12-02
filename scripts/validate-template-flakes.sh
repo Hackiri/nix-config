@@ -26,7 +26,8 @@ for template in "${templates[@]}"; do
   # without building. This catches standalone input/output errors while proving
   # validation never writes a lock into templates/ in the repository.
   printf 'template-flakes: validating %s\n' "$template"
-  if ! nix flake lock "$work_dir"; then
+  if ! nix flake lock "$work_dir" 2>"$tmp_root/$template-lock.log"; then
+    cat "$tmp_root/$template-lock.log" >&2
     fail "$template could not generate a temporary lock"
   fi
   if ! nix flake check --all-systems --no-build --no-update-lock-file "$work_dir"; then
