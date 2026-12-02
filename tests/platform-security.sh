@@ -30,8 +30,8 @@ result="$(
       throw "SSH keepalive hardening changed"
     else if sshDefaults.StrictHostKeyChecking != "ask" || sshDefaults.ConnectTimeout != "30" then
       throw "SSH verification or timeout hardening changed"
-    else if host.config.homebrew.onActivation.cleanup != "check" then
-      throw "Homebrew cleanup is not non-destructive check mode"
+    else if host.config.homebrew.onActivation.cleanup != "uninstall" then
+      throw "Homebrew cleanup is not the reviewed uninstall mode (zap would delete app support files)"
     else if builtins.elem "installDoomEmacs" activationNames || builtins.elem "syncDoomPackages" activationNames then
       throw "Doom installation or sync still runs during activation"
     else if emacsSource.outputHash != "sha256-Clu4VvP7RK5kRsDTVNQCEMj9OcNQqlFyXdAZw5reGbw=" then
