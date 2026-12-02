@@ -7,10 +7,18 @@
   config,
   hostName,
   hostInventory,
+  inputs,
   lib,
   pkgs,
   ...
 }: let
+  # Darwin hosts run Determinate Nix (lib/builders.nix), whose nix.conf carries
+  # settings such as lazy-trees and eval-cores that upstream pkgs.nix rejects
+  # with "unknown setting" warnings. Use the matching Determinate client there.
+  nix =
+    if pkgs.stdenv.hostPlatform.isDarwin
+    then inputs.determinate.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system}.default
+    else pkgs.nix;
   hostTargets = map (host: {
     inherit (host) name;
     output = host.configuration;
@@ -32,7 +40,7 @@
     import stat
     import sys
 
-    repo_root, destination, list_path = sys.argv[1:]
+    prog, repo_root, destination, list_path = sys.argv[1:]
     with open(list_path, "rb") as source_list:
         relative_paths = [
             os.fsdecode(path)
@@ -43,7 +51,7 @@
     root_fd = os.open(repo_root, os.O_RDONLY | os.O_DIRECTORY)
 
     def fail(message, path):
-        raise SystemExit("agent-guard: %s: %r" % (message, path))
+        raise SystemExit("%s: %s: %r" % (prog, message, path))
 
     try:
         for relative_path in relative_paths:
@@ -104,6 +112,38 @@
                 os.close(parent_fd)
     finally:
         os.close(root_fd)
+  '';
+
+  # Copy only Git-visible files (tracked plus untracked, non-ignored) into a
+  # private temporary directory before a `path:` evaluation. Evaluating the
+  # live checkout as `path:` would copy ignored files (.env, caches, build
+  # results) into the world-readable Nix store and fail on unreadable ones.
+  evalSourceHelpers = prog: ''
+    eval_source=""
+    source_list_file=""
+    cleanup_eval_source() {
+      [[ -z "$eval_source" ]] || ${pkgs.coreutils}/bin/rm -rf "$eval_source"
+      [[ -z "$source_list_file" ]] || ${pkgs.coreutils}/bin/rm -f "$source_list_file"
+    }
+    prepare_eval_source() {
+      eval_source="$(${pkgs.coreutils}/bin/mktemp -d)"
+      source_list_file="$(${pkgs.coreutils}/bin/mktemp)"
+      trap cleanup_eval_source EXIT
+
+      if ! ${pkgs.git}/bin/git ls-files -z --cached --others --exclude-standard >"$source_list_file"; then
+        echo "${prog}: evaluation-source discovery failed" >&2
+        exit 2
+      fi
+
+      if ! ${pkgs.python3}/bin/python3 ${copyAgentEvalSource} \
+        ${lib.escapeShellArg prog} "$repo_root" "$eval_source" "$source_list_file"; then
+        echo "${prog}: evaluation-source copy failed" >&2
+        exit 2
+      fi
+
+      ${pkgs.coreutils}/bin/rm -f "$source_list_file"
+      source_list_file=""
+    }
   '';
 
   agentGuard = pkgs.writeShellScriptBin "agent-guard" ''
@@ -173,32 +213,7 @@
       ${pkgs.statix}/bin/statix check .
     fi
 
-    eval_source=""
-    source_list_file=""
-    cleanup_eval_source() {
-      [[ -z "$eval_source" ]] || ${pkgs.coreutils}/bin/rm -rf "$eval_source"
-      [[ -z "$source_list_file" ]] || ${pkgs.coreutils}/bin/rm -f "$source_list_file"
-    }
-    prepare_eval_source() {
-      eval_source="$(${pkgs.coreutils}/bin/mktemp -d)"
-      source_list_file="$(${pkgs.coreutils}/bin/mktemp)"
-      trap cleanup_eval_source EXIT
-
-      if ! ${pkgs.git}/bin/git ls-files -z --cached --others --exclude-standard >"$source_list_file"; then
-        echo "agent-guard: evaluation-source discovery failed" >&2
-        exit 2
-      fi
-
-      if ! ${pkgs.python3}/bin/python3 ${copyAgentEvalSource} \
-        "$repo_root" "$eval_source" "$source_list_file"; then
-        echo "agent-guard: evaluation-source copy failed" >&2
-        exit 2
-      fi
-
-      ${pkgs.coreutils}/bin/rm -f "$source_list_file"
-      source_list_file=""
-    }
-
+    ${evalSourceHelpers "agent-guard"}
     eval_host() {
       local configuration_set="$1"
       local host="$2"
@@ -207,7 +222,7 @@
       fi
       (
         cd "$eval_source"
-        ${pkgs.nix}/bin/nix eval --raw --no-update-lock-file \
+        ${nix}/bin/nix eval --raw --no-update-lock-file \
           "path:.#''${configuration_set}.''${host}.config.system.build.toplevel.drvPath" >/dev/null
       )
     }
@@ -233,7 +248,10 @@
         exit 2
         ;;
     esac
-    ${pkgs.nix}/bin/nix eval --raw --no-update-lock-file \
+    ${evalSourceHelpers "agent-eval-host"}
+    prepare_eval_source
+    cd "$eval_source"
+    ${nix}/bin/nix eval --raw --no-update-lock-file \
       "path:.#''${configuration_set}.''${host}.config.system.build.toplevel.drvPath"
   '';
 in {

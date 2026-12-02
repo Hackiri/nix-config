@@ -29,6 +29,7 @@ build_agent_package() {
           zsh.enable = false;
         };
         hostName = "mbp2";
+        inherit (flake) inputs;
         hostInventory = import ./lib/host-inventory.nix {
           hostsDir = ./hosts;
           defaultUsername = "wm";
