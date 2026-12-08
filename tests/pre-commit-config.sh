@@ -2,7 +2,8 @@
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
-flake_ref="git+file://${repo_root}"
+# CI checks out a shallow clone; Nix rejects those unless shallow is allowed.
+flake_ref="git+file://${repo_root}?shallow=1"
 system="$(nix eval --impure --raw --expr builtins.currentSystem)"
 expected_config="$(
   nix eval --raw --no-update-lock-file \
