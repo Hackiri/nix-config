@@ -161,6 +161,9 @@ _: {
               --preview-window right:60%)"
 
             if [ -n "$selected" ]; then
+              echo "$selected"
+              read -q "?Delete from namespace $namespace? [y/N] " || { echo; return 1; }
+              echo
               echo "$selected" | while read -r resource; do
                 echo "Deleting $resource_type: $resource"
                 kubectl delete "$resource_type" "$resource" -n "$namespace"

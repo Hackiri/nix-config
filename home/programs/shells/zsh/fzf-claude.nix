@@ -32,6 +32,17 @@ _: {
           else empty end
         '
 
+        # Resume the session picked by `fzf --expect=ctrl-f` (fork on Ctrl-F).
+        # Takes fzf's output as an argument so claude runs outside the pipeline
+        # and keeps the terminal on stdin/stdout.
+        _claude_resume() {
+          local field=$1 out=$2 sid
+          local key="''${out%%$'\n'*}"
+          sid=$(print -r -- "''${out#*$'\n'}" | head -1 | cut -d'|' -f"$field" | tr -d ' ')
+          [[ -n "$sid" ]] || return 0
+          claude --resume "$sid" ''${key:+--fork-session}
+        }
+
         # === Commands ===
 
         # Continue most recent session — clc
@@ -47,40 +58,38 @@ _: {
           [[ -f "$history_file" ]] || { echo "No Claude history found"; return 1; }
 
           local jq_filter header_suffix
-          local stripped="''${PWD#/}"
-          local project_key="''${stripped//\//-}"
-          if [[ "$PWD" != "$HOME" ]] && [[ -d "$CLAUDE_DIR/projects/-$project_key" ]]; then
-            jq_filter="select(.project == \"$PWD\")"
+          if [[ "$PWD" != "$HOME" ]] && [[ -d "$CLAUDE_DIR/projects/''${PWD//[^a-zA-Z0-9]/-}" ]]; then
+            jq_filter="select(.project == \"$PWD\" and .sessionId)"
             header_suffix=" ($(basename "$PWD"))"
           else
-            jq_filter="."
+            # entries without a sessionId cannot be resumed (and shift the TSV columns)
+            jq_filter="select(.sessionId)"
             header_suffix=" (all projects)"
           fi
 
-          jq -r "$jq_filter | [.timestamp, .project, .sessionId, .display] | @tsv" "$history_file" 2>/dev/null |
+          _claude_resume 3 "$(jq -r "$jq_filter | [.timestamp, .project, .sessionId, .display] | @tsv" "$history_file" 2>/dev/null |
           while IFS=$'\t' read -r ts project session_id display; do
             local date=$(date -r $((ts / 1000)) "+%Y-%m-%d %H:%M" 2>/dev/null || echo "unknown")
             local proj=$(basename "$project" 2>/dev/null || echo "unknown")
             printf "%s | %-20s | %s | %s\n" "$date" "$proj" "$session_id" "$display"
           done |
           fzf-down --ansi --tac \
-            --header "History$header_suffix — Enter: resume | ^F: fork | ^Y: copy ID | ^A: all" \
+            --header "History$header_suffix — Enter: resume | ^F: fork | ^Y: copy ID" \
             --preview-window right:50%:wrap \
             --preview 'echo {} | cut -d"|" -f4-' \
-            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f3 | tr -d " " | pbcopy)+close' \
-            --bind 'ctrl-f:become(echo {} | cut -d"|" -f3 | tr -d " " | xargs -I{} claude --resume {} --fork-session)' |
-          { read -r line && local sid=$(echo "$line" | cut -d'|' -f3 | tr -d ' ') && [[ -n "$sid" ]] && claude --resume "$sid"; }
+            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f3 | tr -d " " | pbcopy)+abort' \
+            --expect=ctrl-f
+          )"
         }
 
         # Sessions for Current Project — cls
         cls() {
-          local project_dir="''${PWD//\//-}"
-          project_dir="''${project_dir#-}"
-          local sessions_dir="$CLAUDE_DIR/projects/-$project_dir"
+          # Claude encodes every non-alphanumeric path character as "-"
+          local sessions_dir="$CLAUDE_DIR/projects/''${PWD//[^a-zA-Z0-9]/-}"
 
           [[ -d "$sessions_dir" ]] || { echo "No Claude sessions for this project"; return 1; }
 
-          for f in "$sessions_dir"/*.jsonl; do
+          _claude_resume 2 "$(for f in "$sessions_dir"/*.jsonl(N); do
             [[ -f "$f" ]] || continue
             [[ $(basename "$f") == agent-* ]] && continue
 
@@ -94,14 +103,14 @@ _: {
           fzf-down --ansi \
             --header 'Sessions — Enter: resume | ^F: fork | ^E: export | ^D: delete | ^Y: copy ID' \
             --preview-window right:60%:wrap \
-            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f2 | tr -d " " | pbcopy)+close' \
-            --bind 'ctrl-f:become(echo {} | cut -d"|" -f2 | tr -d " " | xargs -I{} claude --resume {} --fork-session)' \
+            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f2 | tr -d " " | pbcopy)+abort' \
+            --expect=ctrl-f \
             --bind "ctrl-e:execute(sid=\$(echo {} | cut -d'|' -f2 | tr -d ' '); f=\$(find \$HOME/.claude/projects -name \"\$sid.jsonl\" -type f 2>/dev/null | head -1); if [[ -n \"\$f\" ]]; then out=\"\$HOME/Desktop/claude-\$sid.md\"; jq -r 'select(.type == \"user\" or .type == \"assistant\") | (if (.message.content | type) == \"string\" then .message.content elif (.message.content | type) == \"array\" then ([.message.content[] | select(.type == \"text\") | .text] | join(\"\\n\")) else \"\" end) as \$text | select(\$text != \"\") | \"## \" + (.type | ascii_upcase) + \"\\n\\n\" + \$text + \"\\n\"' \"\$f\" > \"\$out\" 2>/dev/null && echo \"Exported to \$out\" || echo \"Export failed\"; read -k1; fi)" \
             --bind "ctrl-d:execute(sid=\$(echo {} | cut -d'|' -f2 | tr -d ' '); f=\$(find \$HOME/.claude/projects -name \"\$sid.jsonl\" -type f 2>/dev/null | head -1); if [[ -n \"\$f\" ]]; then echo \"Delete \$f?\"; read -q '?[y/N] ' && rm \"\$f\" && echo ' Deleted' || echo ' Cancelled'; read -k1; fi)" \
             --preview '
               session_id=$(echo {} | cut -d"|" -f2 | tr -d " ")
-              project_dir=$(echo "$PWD" | sed "s|/|-|g" | sed "s|^-||")
-              file="$HOME/.claude/projects/-$project_dir/''${session_id}.jsonl"
+              project_dir=$(echo "$PWD" | sed "s|[^a-zA-Z0-9]|-|g")
+              file="$HOME/.claude/projects/$project_dir/''${session_id}.jsonl"
               if [[ -f "$file" ]]; then
                 jq -rs '"'"'
                   {
@@ -130,17 +139,17 @@ _: {
                   "\n[\(.type | ascii_upcase)]:\n" + $text
                 '"'"' "$file" 2>/dev/null | head -80
               fi
-            ' |
-          { read -r line && local sid=$(echo "$line" | cut -d'|' -f2 | tr -d ' ') && [[ -n "$sid" ]] && claude --resume "$sid"; }
+            '
+          )"
         }
 
         # Search All Conversations — claude-search
         claude-search() {
           local query="$1"
-          [[ -z "$query" ]] && read -p "Search: " query
+          [[ -z "$query" ]] && read "query?Search: "
           [[ -z "$query" ]] && return 1
 
-          rg -l "$query" "$CLAUDE_DIR/projects" --glob "*.jsonl" --glob "!agent-*.jsonl" 2>/dev/null |
+          _claude_resume 1 "$(rg -l "$query" "$CLAUDE_DIR/projects" --glob "*.jsonl" --glob "!agent-*.jsonl" 2>/dev/null |
           while read -r f; do
             local session_id=$(basename "$f" .jsonl)
             local project=$(dirname "$f" | xargs basename | sed 's/^-//' | tr '-' '/')
@@ -150,23 +159,23 @@ _: {
           fzf-down --ansi \
             --header "Search: $query — Enter: resume | ^F: fork | ^Y: copy ID" \
             --preview-window right:60%:wrap \
-            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f1 | tr -d " " | pbcopy)+close' \
-            --bind 'ctrl-f:become(echo {} | cut -d"|" -f1 | tr -d " " | xargs -I{} claude --resume {} --fork-session)' \
+            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f1 | tr -d " " | pbcopy)+abort' \
+            --expect=ctrl-f \
             --preview "
               session_id=\$(echo {} | cut -d'|' -f1 | tr -d ' ')
               file=\$(find \"$CLAUDE_DIR/projects\" -name \"''${session_id}.jsonl\" -type f 2>/dev/null | head -1)
               if [[ -f \"\$file\" ]]; then
                 rg --color=always -C 2 \"$query\" \"\$file\" 2>/dev/null | head -50
               fi
-            " |
-          { read -r line && local sid=$(echo "$line" | cut -d'|' -f1 | tr -d ' ') && [[ -n "$sid" ]] && claude --resume "$sid"; }
+            "
+          )"
         }
 
         # Browse Projects — clp
         clp() {
           local selected_project
           selected_project=$(
-            for d in "$CLAUDE_DIR/projects"/-*; do
+            for d in "$CLAUDE_DIR/projects"/-*(N); do
               [[ -d "$d" ]] || continue
               local project=$(basename "$d" | sed 's/^-//' | tr '-' '/')
               local count=$(find "$d" -name "*.jsonl" ! -name "agent-*.jsonl" -type f 2>/dev/null | wc -l | tr -d ' ')
@@ -198,7 +207,7 @@ _: {
           local sessions_dir="$CLAUDE_DIR/projects/-$project_path"
           [[ -d "$sessions_dir" ]] || { echo "Project directory not found"; return 1; }
 
-          for f in "$sessions_dir"/*.jsonl; do
+          _claude_resume 2 "$(for f in "$sessions_dir"/*.jsonl(N); do
             [[ -f "$f" ]] || continue
             [[ $(basename "$f") == agent-* ]] && continue
 
@@ -212,8 +221,8 @@ _: {
           fzf-down --ansi \
             --header "Sessions — Enter: resume | ^F: fork | ^E: export | ^D: delete | ^Y: copy ID" \
             --preview-window right:60%:wrap \
-            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f2 | tr -d " " | pbcopy)+close' \
-            --bind 'ctrl-f:become(echo {} | cut -d"|" -f2 | tr -d " " | xargs -I{} claude --resume {} --fork-session)' \
+            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f2 | tr -d " " | pbcopy)+abort' \
+            --expect=ctrl-f \
             --bind "ctrl-e:execute(sid=\$(echo {} | cut -d'|' -f2 | tr -d ' '); f=\$(find \$HOME/.claude/projects -name \"\$sid.jsonl\" -type f 2>/dev/null | head -1); if [[ -n \"\$f\" ]]; then out=\"\$HOME/Desktop/claude-\$sid.md\"; jq -r 'select(.type == \"user\" or .type == \"assistant\") | (if (.message.content | type) == \"string\" then .message.content elif (.message.content | type) == \"array\" then ([.message.content[] | select(.type == \"text\") | .text] | join(\"\\n\")) else \"\" end) as \$text | select(\$text != \"\") | \"## \" + (.type | ascii_upcase) + \"\\n\\n\" + \$text + \"\\n\"' \"\$f\" > \"\$out\" 2>/dev/null && echo \"Exported to \$out\" || echo \"Export failed\"; read -k1; fi)" \
             --bind "ctrl-d:execute(sid=\$(echo {} | cut -d'|' -f2 | tr -d ' '); f=\$(find \$HOME/.claude/projects -name \"\$sid.jsonl\" -type f 2>/dev/null | head -1); if [[ -n \"\$f\" ]]; then echo \"Delete \$f?\"; read -q '?[y/N] ' && rm \"\$f\" && echo ' Deleted' || echo ' Cancelled'; read -k1; fi)" \
             --preview '
@@ -247,13 +256,13 @@ _: {
                   "\n[\(.type | ascii_upcase)]:\n" + $text
                 '"'"' "$file" 2>/dev/null | head -80
               fi
-            ' |
-          { read -r line && local sid=$(echo "$line" | cut -d'|' -f2 | tr -d ' ') && [[ -n "$sid" ]] && claude --resume "$sid"; }
+            '
+          )"
         }
 
         # Recent Conversations — clr
         clr() {
-          find "$CLAUDE_DIR/projects" -name "*.jsonl" ! -name "agent-*.jsonl" -type f -mtime -7 2>/dev/null |
+          _claude_resume 3 "$(find "$CLAUDE_DIR/projects" -name "*.jsonl" ! -name "agent-*.jsonl" -type f -mtime -7 2>/dev/null |
           while read -r f; do
             local session_id=$(basename "$f" .jsonl)
             local project=$(dirname "$f" | xargs basename | sed 's/^-//' | tr '-' '/' | cut -c1-30)
@@ -266,8 +275,8 @@ _: {
           fzf-down --ansi \
             --header 'Recent (7 days) — Enter: resume | ^F: fork | ^E: export | ^D: delete | ^Y: copy ID' \
             --preview-window right:60%:wrap \
-            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f3 | tr -d " " | pbcopy)+close' \
-            --bind 'ctrl-f:become(echo {} | cut -d"|" -f3 | tr -d " " | xargs -I{} claude --resume {} --fork-session)' \
+            --bind 'ctrl-y:execute-silent(echo {} | cut -d"|" -f3 | tr -d " " | pbcopy)+abort' \
+            --expect=ctrl-f \
             --bind "ctrl-e:execute(sid=\$(echo {} | cut -d'|' -f3 | tr -d ' '); f=\$(find \$HOME/.claude/projects -name \"\$sid.jsonl\" -type f 2>/dev/null | head -1); if [[ -n \"\$f\" ]]; then out=\"\$HOME/Desktop/claude-\$sid.md\"; jq -r 'select(.type == \"user\" or .type == \"assistant\") | (if (.message.content | type) == \"string\" then .message.content elif (.message.content | type) == \"array\" then ([.message.content[] | select(.type == \"text\") | .text] | join(\"\\n\")) else \"\" end) as \$text | select(\$text != \"\") | \"## \" + (.type | ascii_upcase) + \"\\n\\n\" + \$text + \"\\n\"' \"\$f\" > \"\$out\" 2>/dev/null && echo \"Exported to \$out\" || echo \"Export failed\"; read -k1; fi)" \
             --bind "ctrl-d:execute(sid=\$(echo {} | cut -d'|' -f3 | tr -d ' '); f=\$(find \$HOME/.claude/projects -name \"\$sid.jsonl\" -type f 2>/dev/null | head -1); if [[ -n \"\$f\" ]]; then echo \"Delete \$f?\"; read -q '?[y/N] ' && rm \"\$f\" && echo ' Deleted' || echo ' Cancelled'; read -k1; fi)" \
             --preview '
@@ -301,8 +310,8 @@ _: {
                   "\n[\(.type | ascii_upcase)]:\n" + $text
                 '"'"' "$file" 2>/dev/null | head -80
               fi
-            ' |
-          { read -r line && local sid=$(echo "$line" | cut -d'|' -f3 | tr -d ' ') && [[ -n "$sid" ]] && claude --resume "$sid"; }
+            '
+          )"
         }
       fi
     '';

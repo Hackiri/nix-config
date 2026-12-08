@@ -68,7 +68,7 @@ Only available inside git repositories.
 | `gfs`   | Stash browser — stashed changes with preview                         |
 | `gfst`  | Interactive status — Ctrl+A to add/unstage, Ctrl+C to commit         |
 | `gfa`   | Interactive add — multi-select files to stage (TAB)                  |
-| `gfc`   | Interactive commit — opens editor with staged file list              |
+| `gfc`   | Commit — `git commit -v` (editor with staged diff)                   |
 
 ### Kubectl Commands (`fzf-kubectl.nix`)
 

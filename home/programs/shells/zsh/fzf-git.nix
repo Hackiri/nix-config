@@ -58,8 +58,8 @@ _: {
         gfr() {
           is_in_git_repo || return
           git remote -v | awk '{print $1 "\t" $2}' | uniq |
-          fzf-down --tac \
-            --preview 'git log --oneline --graph --date=short --pretty="format:%C(auto)%cd %h%d %s" {1}' |
+          fzf-down --tac --ansi \
+            --preview 'git log --oneline --graph --date=short --color=always --pretty="format:%C(auto)%cd %h%d %s" --remotes={1}' |
           cut -d$'\t' -f1
         }
 
@@ -67,7 +67,7 @@ _: {
         # Browse and view stashed changes
         gfs() {
           is_in_git_repo || return
-          git stash list | fzf-down --reverse -d: --preview 'git show --color=always {1}' |
+          git stash list | fzf-down --reverse -d: --preview 'git stash show -p --color=always {1}' |
           cut -d: -f1
         }
 
@@ -76,9 +76,9 @@ _: {
         gfst() {
           is_in_git_repo || return
           git status --short | fzf-down --ansi \
-            --preview 'git diff --color=always {2}' \
+            --preview 'git diff --color=always HEAD -- {2}' \
             --header 'Press CTRL-A to add/unstage, CTRL-C to commit' \
-            --bind 'ctrl-a:execute(git add {2} || git restore --staged {2})' \
+            --bind 'ctrl-a:execute-silent(git diff --quiet --cached -- {2} && git add -- {2} || git restore --staged -- {2})+reload(git status --short)' \
             --bind 'ctrl-c:execute(git commit)' \
             --preview-window right:70%
         }
@@ -88,44 +88,20 @@ _: {
         gfa() {
           is_in_git_repo || return
           # Show both unstaged and untracked files
-          git ls-files --modified --others --exclude-standard |
-          fzf-down --ansi --multi \
-            --preview 'git diff --color=always {} || bat --color=always {}' \
+          local files
+          files=(''${(f)"$(git ls-files --modified --others --exclude-standard |
+          fzf-down --multi \
+            --preview 'if git ls-files --error-unmatch -- {} >/dev/null 2>&1; then git diff --color=always -- {}; else bat --color=always {}; fi' \
             --header 'Select files to stage (TAB to multi-select)' \
-            --bind 'enter:execute(git add {})' \
-            --preview-window right:70%
+            --preview-window right:70%)"})
+          (( ''${#files} )) && git add -- $files
         }
 
-        # Detailed Git Commit Browser — gfc
-        # Interactive commit creation with template and preview
+        # Git Commit — gfc
+        # Editor with the staged diff shown below the message template
         gfc() {
           is_in_git_repo || return
-          # Show staged files with their diffs
-          local staged_files="$(git diff --cached --name-only)"
-          if [ -z "$staged_files" ]; then
-            echo "No files staged for commit"
-            return 1
-          fi
-
-          # Create a temporary file for the commit message
-          local temp_msg="$(mktemp)"
-          trap "rm -f '$temp_msg'" EXIT INT TERM
-          echo "# Write your commit message (first line is the subject)
-        #
-        # Changes to be committed:
-        #" > "$temp_msg"
-          git diff --cached --name-status >> "$temp_msg"
-
-          # Open commit message in preferred editor with preview
-          "$EDITOR" "$temp_msg" && {
-            # Remove comments and empty lines
-            local commit_msg="$(grep -v '^#' "$temp_msg" | sed '/^$/d')"
-            if [ -n "$commit_msg" ]; then
-              git commit -F "$temp_msg"
-            fi
-          }
-          rm -f "$temp_msg"
-          trap - EXIT INT TERM
+          git commit -v "$@"
         }
       fi
     '';

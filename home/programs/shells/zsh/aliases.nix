@@ -163,11 +163,12 @@
 
       # FZF combinations
       vif = "nvim $(fzf -m --preview=\"bat --color=always {}\")";
-      fcd = "cd $(fd --type d | fzf --preview='eza --tree --level=1 --color=always {}')";
+      # quoted: abort stays put instead of cd ~
+      fcd = "cd \"$(fd --type d | fzf --preview='eza --tree --level=1 --color=always {}')\"";
       fh = "history 0 | fzf --tac --tiebreak=index";
-      fkill = "ps aux | fzf --multi | awk '{print $2}' | xargs kill -9";
+      fkill = "ps aux | fzf --multi --header-lines=1 | awk '{print $2}' | xargs kill -9";
       fenv = "env | fzf";
-      frg = "rg --color=always --line-number --no-heading --smart-case \"\" | fzf --ansi --preview=\"bat --color=always {1} --highlight-line {2}\"";
+      frg = "rg --color=always --line-number --no-heading --smart-case \"\" | fzf --ansi --delimiter : --preview=\"bat --color=always {1} --highlight-line {2}\"";
 
       # eza aliases (defined directly to avoid flag conflicts from chaining)
       lse = "eza --icons -l -T -L=1";

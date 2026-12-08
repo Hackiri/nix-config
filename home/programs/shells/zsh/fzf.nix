@@ -48,7 +48,7 @@ _: {
 
         case "$command" in
           cd)           fzf --preview 'eza --tree --color=always {} | head -200' "$@" ;;
-          export|unset) fzf --preview 'eval "echo ''${}"' "$@" ;;
+          export|unset) fzf --preview "eval 'echo \$'{}"         "$@" ;;
           ssh)          fzf --preview 'dig {}'                   "$@" ;;
           *)            fzf --preview "if [ -d {} ]; then eza --tree --color=always {} | head -200; else bat -n --color=always --line-range :500 {}; fi" "$@" ;;
         esac
