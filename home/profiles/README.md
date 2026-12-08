@@ -12,7 +12,6 @@ profiles/
 |-- capabilities/
 |   |-- agent-dev.nix       # optional AI agent development workflow
 |   |-- kubernetes.nix      # optional Kubernetes tooling
-|   |-- redis.nix           # optional local Redis user service
 |   `-- sops.nix            # optional encrypted secrets integration
 `-- platforms/
     |-- darwin.nix          # macOS composition
@@ -43,7 +42,6 @@ Optional capability modules can be imported directly by hosts:
 
 - `capabilities/agent-dev.nix`
 - `capabilities/kubernetes.nix`
-- `capabilities/redis.nix`
 - `capabilities/sops.nix`
 
 ## Profile Composition
@@ -88,13 +86,9 @@ The only capability profile option is:
 
 - `profiles.kubernetes.toolSet`
 
-### `capabilities/redis.nix`
-
-Provides a local Redis user service when imported.
-
 ### `capabilities/sops.nix`
 
-Provides encrypted secrets integration when imported. The git signing key secret is selected by host convention: `git-signingKey-${hostName}`. This module declares only the git secrets its hooks require; host-specific secrets are declared in `hosts/<host>/sops.nix`.
+Provides encrypted secrets integration when imported. The git signing key secret is selected by host convention: `git-signingKey-${hostName}`. This module declares only the git identity secrets, rendered into a git config fragment that the global git config includes; host-specific secrets are declared in `hosts/<host>/sops.nix`.
 
 ### `platforms/darwin.nix`
 

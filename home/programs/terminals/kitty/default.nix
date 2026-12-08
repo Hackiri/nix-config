@@ -31,24 +31,7 @@
     '
   '';
 
-  kitty_codex = pkgs.writeScriptBin "kitty-codex" ''
-    #!${pkgs.bash}/bin/bash
-    set +e
-
-    codex_bin="$(command -v codex 2>/dev/null || true)"
-    [ -n "$codex_bin" ] || [ ! -x /opt/homebrew/bin/codex ] || codex_bin=/opt/homebrew/bin/codex
-    [ -n "$codex_bin" ] || [ ! -x /usr/local/bin/codex ] || codex_bin=/usr/local/bin/codex
-
-    if [ -n "$codex_bin" ]; then
-      "$codex_bin"
-      status=$?
-      printf '\n[codex exited: %s]\n' "$status"
-    else
-      printf 'codex was not found on PATH or in common Homebrew locations.\n'
-    fi
-
-    exec ${pkgs.zsh}/bin/zsh -l
-  '';
+  kitty_codex = import ../codex-launcher.nix {inherit pkgs;} "kitty-codex";
 in {
   config = {
     home.packages = [

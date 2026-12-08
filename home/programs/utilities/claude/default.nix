@@ -191,38 +191,16 @@
         fi
 
         # ============================================================================
-        # COST CALCULATION (Claude API Pricing — updated Feb 2026)
-        # Models: opus-4/4.6, sonnet-4/4.5/3.5, haiku-4.5/3.5
+        # COST (reported by Claude Code; no per-model price table to maintain)
         # ============================================================================
         session_cost=""
         if [[ "$SHOW_COST" == "true" ]]; then
-          # Pricing per million tokens
-          case "$model_id" in
-            *opus-4-6*|*opus-4*)
-              input_price=15.00; output_price=75.00
-              cache_write_price=18.75; cache_read_price=1.50 ;;
-            *sonnet-4-5*|*sonnet-4*|*sonnet-3-5*)
-              input_price=3.00; output_price=15.00
-              cache_write_price=3.75; cache_read_price=0.30 ;;
-            *haiku-4-5*|*haiku-3-5*|*haiku*)
-              input_price=0.80; output_price=4.00
-              cache_write_price=1.00; cache_read_price=0.08 ;;
-            *)
-              input_price=0; output_price=0
-              cache_write_price=0; cache_read_price=0 ;;
-          esac
-
-          if (( $(echo "$input_price > 0" | $BC -l 2>/dev/null) )); then
-            base_input=$((total_input - cache_read))
-            cost=$(echo "scale=4; ($base_input * $input_price + $total_output * $output_price + $cache_write * $cache_write_price + $cache_read * $cache_read_price) / 1000000" | $BC 2>/dev/null)
-
-            if [[ -n "$cost" ]]; then
-              # Format cost
-              if (( $(echo "$cost < 0.01" | $BC -l 2>/dev/null) )); then
-                session_cost="<\$0.01"
-              else
-                session_cost=$(printf "\$%.2f" "$cost")
-              fi
+          cost=$(echo "$input" | $JQ -r '.cost.total_cost_usd // empty')
+          if [[ -n "$cost" ]]; then
+            if (( $(echo "$cost < 0.01" | $BC -l 2>/dev/null) )); then
+              session_cost="<\$0.01"
+            else
+              session_cost=$(printf "\$%.2f" "$cost")
             fi
           fi
         fi

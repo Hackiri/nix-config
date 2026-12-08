@@ -1,5 +1,5 @@
 # Web development tools and utilities
-# Note: curl, wget are in network.nix (imported by minimal.nix)
+# Note: wget is in ../core/networking.nix (imported by layers/foundation.nix)
 {pkgs, ...}: {
   home.packages = with pkgs; [
     #--------------------------------------------------

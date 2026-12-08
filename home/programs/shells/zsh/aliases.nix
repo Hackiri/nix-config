@@ -76,7 +76,7 @@
       # Podman
       pps = "podman ps --format 'table {{ .Names }}\t{{ .Status }}' --sort names";
       pclean = "podman ps -a | grep -v 'CONTAINER\|_config\|_data\|_run' | cut -c-12 | xargs podman rm 2>/dev/null";
-      piclean = "podman images | grep '<none>' | grep -P '[1234567890abcdef]{12}' -o | xargs -L1 podman rmi 2>/dev/null";
+      piclean = "podman image prune -f";
       pi = "podman images";
       pcomp = "podman-compose";
       prestart = "podman-compose down && podman-compose up -d";
@@ -236,10 +236,9 @@
     };
 in {
   config = {
-    programs = {
-      zsh.shellAliases = aliases;
-      bash.shellAliases = aliases;
+    home.shellAliases = aliases;
 
+    programs = {
       zsh.initContent = ''
         # Suffix aliases — open files by typing the filename
         alias -s py=python3

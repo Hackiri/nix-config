@@ -1,12 +1,12 @@
 # SOPS secrets for this host.
 #
 # The imported capability provides the machinery (sops-nix wiring, age key
-# location, git post-checkout/post-merge hooks, shell aliases) plus the three
-# git secrets those hooks require:
+# location, shell aliases) plus the three git identity secrets, which it
+# renders into a git config fragment included by the global git config:
 #
-#   git-userName             -> ~/.config/git/username
-#   git-userEmail            -> ~/.config/git/email
-#   git-signingKey-<host>    -> ~/.config/git/signingkey
+#   git-userName
+#   git-userEmail
+#   git-signingKey-<host>
 #
 # Everything else is declared here, so adding or removing a secret is a
 # host-local edit.

@@ -57,8 +57,7 @@ Two git configurations are available:
 **`home/profiles/capabilities/sops.nix`** - Git with sops integration (optional, layered on top of the base Git config):
 
 - Secret Management: User credentials managed via sops
-- Enhanced Hooks: post-checkout and post-merge hooks for sops secrets
-- Error Handling: Comprehensive validation and fallback mechanisms
+- Identity: name, email and signing key rendered into a config fragment included by the global Git config (no Git hooks)
 
 To enable sops integration, import a host-local `./sops.nix` from your host config. That file should import and configure `home/profiles/capabilities/sops.nix`.
 
@@ -100,13 +99,6 @@ The direnv configuration includes optimized settings in `~/.config/direnv/direnv
 - `warn_timeout = "10s"` - Increased timeout for complex environments
 - `strict_env = true` - More secure environment handling
 - `load_dotenv = false` - Opt-in via explicit `dotenv` in .envrc
-
-### Git Hooks (SOPS mode only)
-
-When the host-local SOPS module is imported, git hooks are installed via the git template system:
-
-- **post-checkout**: Updates git config from sops secrets
-- **post-merge**: Refreshes git config after merges
 
 ## Troubleshooting
 

@@ -9,7 +9,6 @@ hosts/*/home.nix
 |-- platforms/darwin.nix or platforms/nixos.nix
 |-- home/programs/default.nix
 |-- optional: capabilities/kubernetes.nix
-|-- optional: capabilities/redis.nix
 |-- optional: capabilities/agent-dev.nix
 `-- optional: ./sops.nix -> capabilities/sops.nix
 ```

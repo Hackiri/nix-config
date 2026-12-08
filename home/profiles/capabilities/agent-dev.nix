@@ -4,7 +4,6 @@
 # Usage:
 #   imports = [ ../../home/profiles/capabilities/agent-dev.nix ];
 {
-  config,
   hostName,
   hostInventory,
   inputs,
@@ -286,14 +285,7 @@ in {
         uv
       ]);
 
-    programs.zsh.shellAliases = lib.mkIf config.programs.zsh.enable {
-      ai-guard = "agent-guard";
-      ai-guard-lock = "ALLOW_FLAKE_LOCK=1 agent-guard";
-      ai-eval-host = "agent-eval-host";
-      ai-template-check = "nix flake check --no-build";
-    };
-
-    programs.bash.shellAliases = lib.mkIf config.programs.bash.enable {
+    home.shellAliases = {
       ai-guard = "agent-guard";
       ai-guard-lock = "ALLOW_FLAKE_LOCK=1 agent-guard";
       ai-eval-host = "agent-eval-host";

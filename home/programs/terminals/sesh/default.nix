@@ -1,23 +1,5 @@
 {pkgs, ...}: let
-  sesh_codex_app = pkgs.writeScriptBin "sesh-codex-app" ''
-    #!${pkgs.bash}/bin/bash
-    set +e
-
-    codex_bin="$(command -v codex 2>/dev/null || true)"
-    [ -n "$codex_bin" ] || [ ! -x /opt/homebrew/bin/codex ] || codex_bin=/opt/homebrew/bin/codex
-    [ -n "$codex_bin" ] || [ ! -x /usr/local/bin/codex ] || codex_bin=/usr/local/bin/codex
-
-    if [ -n "$codex_bin" ]; then
-      "$codex_bin" "$@"
-      status=$?
-      printf '\n[codex exited: %s]\n' "$status"
-    else
-      printf 'codex was not found on PATH. Install it with Homebrew or npm, then rerun this app.\n'
-      printf 'Expected commands include: codex, /opt/homebrew/bin/codex, /usr/local/bin/codex\n'
-    fi
-
-    exec ${pkgs.zsh}/bin/zsh -l
-  '';
+  sesh_codex_app = import ../codex-launcher.nix {inherit pkgs;} "sesh-codex-app";
 
   # Per-project dev launcher. Keep startup focused on one app; Codex, shells,
   # git, and ops workflows are launched explicitly through tmux popups/sessions.

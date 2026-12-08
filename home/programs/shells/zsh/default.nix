@@ -42,7 +42,6 @@
         VISUAL = "nvim";
         LANG = "en_US.UTF-8";
         LC_ALL = "en_US.UTF-8";
-        TERM = "xterm-256color";
         # Colored man pages (replaces oh-my-zsh colored-man-pages plugin)
         MANPAGER = "sh -c 'col -bx | bat -l man -p --color=always'";
         MANROFFOPT = "-c";
@@ -96,12 +95,6 @@
 
           # Word chars — what counts as part of a word for ctrl+w etc.
           WORDCHARS='*?_-.[]~=&;!#$%^(){}<>'
-        '';
-
-        profileExtra = ''
-          if [ -e $HOME/.nix-profile/etc/profile.d/nix.sh ]; then
-            . $HOME/.nix-profile/etc/profile.d/nix.sh
-          fi
         '';
       };
     };

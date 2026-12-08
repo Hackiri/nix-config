@@ -79,25 +79,7 @@
     exec tmux attach-session -t "$session" >/dev/null
   '';
 
-  tmux_codex_popup = pkgs.writeScriptBin "tmux-codex-popup" ''
-    #!${pkgs.bash}/bin/bash
-    set +e
-
-    codex_bin="$(command -v codex 2>/dev/null || true)"
-    [ -n "$codex_bin" ] || [ ! -x /opt/homebrew/bin/codex ] || codex_bin=/opt/homebrew/bin/codex
-    [ -n "$codex_bin" ] || [ ! -x /usr/local/bin/codex ] || codex_bin=/usr/local/bin/codex
-
-    if [ -n "$codex_bin" ]; then
-      "$codex_bin"
-      status=$?
-      printf '\n[codex exited: %s]\n' "$status"
-    else
-      printf 'codex was not found on PATH. Install it with Homebrew or npm, then rerun this popup.\n'
-      printf 'Expected commands include: codex, /opt/homebrew/bin/codex, /usr/local/bin/codex\n'
-    fi
-
-    exec ${pkgs.zsh}/bin/zsh -l
-  '';
+  tmux_codex_popup = import ../codex-launcher.nix {inherit pkgs;} "tmux-codex-popup";
 
   tmux_kube_status = pkgs.writeScriptBin "tmux-kube-status" ''
     #!${pkgs.bash}/bin/bash

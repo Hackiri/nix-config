@@ -1,7 +1,8 @@
 # Darwin networking configuration
 _: {
   networking = {
-    # Backup DNS resolvers (Cloudflare + Quad9)
+    # DNS resolvers (Cloudflare + Quad9). These replace the DHCP-provided
+    # resolvers on the services below; they are not a fallback.
     dns = [
       "1.1.1.1"
       "9.9.9.9"

@@ -6,8 +6,29 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Pull requests opened with the default token do not trigger CI, so the
+  # macOS build is checked here against freshly updated inputs first.
+  macos:
+    name: Check updated inputs on macOS
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+
+      - name: Update flake inputs
+        run: nix flake update
+
+      - name: Run native flake checks on macOS
+        run: nix flake check --no-update-lock-file --print-build-logs
+
   update:
     name: Update flake.lock
+    needs: macos
     runs-on: ubuntu-latest
     permissions:
       contents: write

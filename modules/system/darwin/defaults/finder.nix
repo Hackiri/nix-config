@@ -9,8 +9,7 @@ _: {
       ShowRemovableMediaOnDesktop = true;
       _FXSortFoldersFirst = true;
       FXDefaultSearchScope = "SCcf";
-      NewWindowTarget = "Other";
-      NewWindowTargetPath = "file://$\{HOME\}/Desktop/";
+      NewWindowTarget = "Desktop";
       FXEnableExtensionChangeWarning = false;
       ShowStatusBar = true;
       ShowPathbar = true;

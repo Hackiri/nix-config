@@ -42,7 +42,6 @@ nix-config/
 |   |-- devshells.nix           # Language-specific development shells
 |   |-- pre-commit.nix          # Git pre-commit hook configuration
 |   `-- theme.nix               # Centralized theme/palette definitions
-|-- overlays/                   # Nixpkgs overlays
 |-- pkgs/                       # Custom packages
 |-- templates/                  # Project and host templates
 |   |-- host/                   # Generic host scaffold
@@ -464,10 +463,10 @@ Then retry the commit.
 
 The dev shell also refreshes `.pre-commit-config.yaml` as a symlink to the generated config so manual runs and installed wrappers use the same configuration.
 
-SOPS checkout/merge hooks use Git's template directory for newly initialized
-repositories and do not set a global `core.hooksPath`, so repository-local
-pre-commit hooks continue to run. To install or refresh the SOPS hooks in an
-existing repository, run `install-sops-git-hooks` from that repository.
+The SOPS capability installs no Git hooks. It renders the Git identity (name,
+email, signing key) into a config fragment that the global Git config includes,
+so it applies to every repository and repository-local pre-commit hooks
+continue to run.
 
 #### **Quick Navigation**
 

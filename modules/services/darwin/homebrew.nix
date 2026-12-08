@@ -3,29 +3,21 @@
   config,
   lib,
   inputs,
-  pkgs,
   username,
   ...
 }: let
-  isAppleSiliconDarwin = pkgs.stdenv.hostPlatform.isAarch64 && pkgs.stdenv.hostPlatform.isDarwin;
-  managedTaps =
-    {
-      "homebrew/homebrew-core" = inputs.homebrew-core;
-      "homebrew/homebrew-cask" = inputs.homebrew-cask;
-      "nikitabobko/homebrew-tap" = inputs.homebrew-aerospace;
-      "FelixKratz/homebrew-formulae" = inputs.homebrew-felixkratz;
-    }
-    // lib.optionalAttrs isAppleSiliconDarwin {
-      "slp/homebrew-krun" = inputs.homebrew-krun;
-    };
-  trustedTapNames =
-    [
-      "FelixKratz/homebrew-formulae"
-      "nikitabobko/homebrew-tap"
-    ]
-    ++ lib.optionals isAppleSiliconDarwin [
-      "slp/homebrew-krun"
-    ];
+  managedTaps = {
+    "homebrew/homebrew-core" = inputs.homebrew-core;
+    "homebrew/homebrew-cask" = inputs.homebrew-cask;
+    "nikitabobko/homebrew-tap" = inputs.homebrew-aerospace;
+    "FelixKratz/homebrew-formulae" = inputs.homebrew-felixkratz;
+    "slp/homebrew-krun" = inputs.homebrew-krun;
+  };
+  trustedTapNames = [
+    "FelixKratz/homebrew-formulae"
+    "nikitabobko/homebrew-tap"
+    "slp/homebrew-krun"
+  ];
   renderTap = name:
     if builtins.elem name trustedTapNames
     then {
@@ -34,21 +26,7 @@
     }
     else name;
 in {
-  options.services.homebrew = {
-    enable = lib.mkEnableOption "Homebrew package manager";
-
-    extraBrews = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [];
-      description = "Additional Homebrew packages to install";
-    };
-
-    extraCasks = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [];
-      description = "Additional Homebrew casks to install";
-    };
-  };
+  options.services.homebrew.enable = lib.mkEnableOption "Homebrew package manager";
 
   config = lib.mkIf config.services.homebrew.enable {
     # nix-homebrew configuration (moved from flake.nix for encapsulation)
@@ -87,76 +65,70 @@ in {
 
       # Formulae that need Homebrew's macOS-specific packaging or third-party taps.
       # Generic CLI tools are managed through Nix/Home Manager.
-      brews =
-        [
-          # Explicitly include the installed dependency closure because
-          # `brew bundle cleanup` check mode treats undeclared dependencies as drift.
-          "ca-certificates"
-          "dav1d"
-          "libyaml"
-          "dtc"
-          "mpg123"
-          "lame"
-          "libvmaf"
-          "libvpx"
-          "openssl@3"
-          "opus"
-          "sdl3"
-          "sdl2-compat"
-          "svt-av1"
-          "x264"
-          "x265"
-          "ffmpeg"
-          "gitleaks"
-          "libepoxy"
-          "molten-vk"
-          "xz"
-          "podman" # Podman
-          "kdash" # Kubernetes dashboard TUI (removed from nixpkgs 2026-06-11)
-        ]
-        ++ lib.optionals isAppleSiliconDarwin [
-          "slp/krun/gvproxy"
-          "slp/krun/libkrunfw"
-          "slp/krun/virglrenderer-krun"
-          "slp/krun/libkrun"
-          "krunkit"
-        ]
-        ++ config.services.homebrew.extraBrews;
+      brews = [
+        # Explicitly include the installed dependency closure because
+        # `brew bundle cleanup` check mode treats undeclared dependencies as drift.
+        "ca-certificates"
+        "dav1d"
+        "libyaml"
+        "dtc"
+        "mpg123"
+        "lame"
+        "libvmaf"
+        "libvpx"
+        "openssl@3"
+        "opus"
+        "sdl3"
+        "sdl2-compat"
+        "svt-av1"
+        "x264"
+        "x265"
+        "ffmpeg"
+        "gitleaks"
+        "libepoxy"
+        "molten-vk"
+        "xz"
+        "podman" # Podman
+        "kdash" # Kubernetes dashboard TUI (removed from nixpkgs 2026-06-11)
+        "slp/krun/gvproxy"
+        "slp/krun/libkrunfw"
+        "slp/krun/virglrenderer-krun"
+        "slp/krun/libkrun"
+        "krunkit"
+      ];
 
       # GUI applications
-      casks =
-        [
-          # Browsers
-          "firefox"
-          "librewolf"
+      casks = [
+        # Browsers
+        "firefox"
+        "librewolf"
 
-          # Development tools
-          "visual-studio-code"
-          "podman-desktop"
-          "opencode-desktop" # Open source IDE
-          "codex"
+        # Development tools
+        "visual-studio-code"
+        "podman-desktop"
+        "opencode-desktop" # Open source IDE
+        "codex"
 
-          # Productivity
-          "raycast" # Spotlight replacement
-          "shottr" # Screenshot tool
+        # Productivity
+        "raycast" # Spotlight replacement
+        "shottr" # Screenshot tool
 
-          # Communication
-          "slack"
-          "discord"
+        # Communication
+        "slack"
+        "discord"
 
-          # Media
-          "vlc"
-          "iina" # Video player
+        # Media
+        "vlc"
+        "iina" # Video player
 
-          # Utilities
-          "obsidian" # Note-taking
-          "hammerspoon" # Automation
-          "pika" # Color picker
+        # Utilities
+        "obsidian" # Note-taking
+        "hammerspoon" # Automation
+        "pika" # Color picker
 
-          # Creative
-          "blender"
-        ]
-        ++ config.services.homebrew.extraCasks;
+        # Creative
+        "blender"
+      ];
 
       # MAS installs are mutable and non-reproducible: Apple controls the
       # delivered version and availability independently of flake.lock.

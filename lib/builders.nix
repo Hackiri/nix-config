@@ -3,7 +3,6 @@
   inputs,
   defaultUsername,
 }: let
-  overlay = import ../overlays {inherit inputs;};
   hostInventory = import ./host-inventory.nix {
     hostsDir = ../hosts;
     inherit defaultUsername;
@@ -40,10 +39,7 @@
         {
           nixpkgs = {
             hostPlatform = system;
-            overlays = [
-              inputs.emacs-overlay.overlays.default
-              overlay
-            ];
+            overlays = [inputs.emacs-overlay.overlays.default];
             config.allowUnfree = true;
           };
         }
@@ -73,10 +69,7 @@
         {
           nixpkgs = {
             hostPlatform = system;
-            overlays = [
-              inputs.emacs-overlay.overlays.default
-              overlay
-            ];
+            overlays = [inputs.emacs-overlay.overlays.default];
             config.allowUnfree = true;
           };
         }

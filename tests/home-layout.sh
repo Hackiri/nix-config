@@ -49,10 +49,11 @@ assert "git rev-parse --git-path info/exclude" in hook
 
 sops = Path("home/profiles/capabilities/sops.nix").read_text()
 assert "core.hooksPath =" not in sops
-assert "init.templateDir" in sops
-assert "install-sops-git-hooks" in sops
-assert ".config/git/template/hooks/post-checkout" in sops
-assert "post-checkout.local" in sops and "post-merge.local" in sops
+# Git identity comes from an included sops template, never from Git hooks
+# (hooks pointed into the Nix store and broke after garbage collection).
+assert "init.templateDir" not in sops
+assert 'templates."git-identity"' in sops
+assert "includes = [" in sops
 
 docs = "\n".join(
     Path(path).read_text()
@@ -173,60 +174,5 @@ exclude_file="$(git rev-parse --git-path info/exclude)"
 grep -qxF '.envrc' "$exclude_file"
 grep -qxF '.direnv' "$exclude_file"
 ZSH
-
-# Keep the Nix expression literal; the inner interpolation belongs to Nix.
-# shellcheck disable=SC2016
-installer_out="$(nix build --impure --no-link --print-out-paths --expr '
-  let
-    flake = builtins.getFlake (toString ./.);
-    pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
-    module = import ./home/profiles/capabilities/sops.nix {
-      config = {
-        home.homeDirectory = "/tmp/home-layout-test";
-        programs.zsh.enable = false;
-        programs.bash.enable = false;
-        sops.secrets = {
-          git-userName.path = "/tmp/missing-name";
-          git-userEmail.path = "/tmp/missing-email";
-          git-signingKey-test.path = "/tmp/missing-key";
-        };
-      };
-      hostName = "test";
-      lib = pkgs.lib // { hm.dag.entryAfter = _: value: value; };
-      inherit pkgs;
-    };
-  in builtins.elemAt module.config.home.packages 0
-')"
-
-hook_repo="$fixture/hook-repo"
-mkdir -p "$hook_repo"
-git -C "$hook_repo" init -q
-git -C "$hook_repo" config core.hooksPath .git/hooks
-mkdir -p "$hook_repo/.git/hooks"
-# `git init` copies this user's init.templateDir hooks in with the Nix store's
-# read-only mode, so drop the copy before writing the fixture's own hook.
-rm -f "$hook_repo/.git/hooks/post-checkout" "$hook_repo/.git/hooks/post-merge"
-# Keep $GIT_DIR literal for the generated hook to expand at runtime.
-# shellcheck disable=SC2016
-printf '#!/bin/sh\nprintf local-checkout >"$GIT_DIR/local-ran"\n' >"$hook_repo/.git/hooks/post-checkout"
-chmod +x "$hook_repo/.git/hooks/post-checkout"
-(
-  cd "$hook_repo"
-  "$installer_out/bin/install-sops-git-hooks" >/dev/null
-  test -x .git/hooks/post-checkout.local
-  grep -Fq '# Managed by nix-config sops git hooks' .git/hooks/post-checkout
-  GIT_DIR="$hook_repo/.git" .git/hooks/post-checkout old new 1 >/dev/null
-  test "$(cat .git/local-ran)" = local-checkout
-  "$installer_out/bin/install-sops-git-hooks" >/dev/null
-  test -x .git/hooks/post-checkout.local
-)
-
-shared_hooks="$fixture/shared-hooks"
-if git -C "$hook_repo" -c core.hooksPath="$shared_hooks" \
-  "$installer_out/bin/install-sops-git-hooks" >/dev/null 2>&1; then
-  echo "shared core.hooksPath was accepted" >&2
-  exit 1
-fi
-test ! -e "$shared_hooks"
 
 echo "home layout regression tests: PASS"

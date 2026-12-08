@@ -15,6 +15,29 @@
   cfg = config.profiles.kubernetes;
   omnictl = import ../../../pkgs/omnictl.nix {inherit pkgs lib;};
   kubernetesTools = import ../../../pkgs/kubernetes-tools.nix {inherit pkgs omnictl;};
+
+  # Shared by the zsh and bash init snippets below.
+  k9sWrapper = ''
+    k9s() {
+      local has_scope=0
+      local arg
+
+      for arg in "$@"; do
+        case "$arg" in
+          -A|--all-namespaces|-n|--namespace|--namespace=*)
+            has_scope=1
+            ;;
+        esac
+      done
+
+      # Disable client-go watch-list for k9s until it works against this cluster.
+      if [ "$has_scope" -eq 1 ]; then
+        KUBE_FEATURE_WatchListClient=false command k9s "$@"
+      else
+        KUBE_FEATURE_WatchListClient=false command k9s -A "$@"
+      fi
+    }
+  '';
 in {
   options.profiles.kubernetes = with lib; {
     toolSet = mkOption {
@@ -86,25 +109,7 @@ in {
       # K9s configuration
       export K9S_CONFIG_DIR="$HOME/.config/k9s"
 
-      k9s() {
-        local has_scope=0
-        local arg
-
-        for arg in "$@"; do
-          case "$arg" in
-            -A|--all-namespaces|-n|--namespace|--namespace=*)
-              has_scope=1
-              ;;
-          esac
-        done
-
-        # Disable client-go watch-list for k9s until it works against this cluster.
-        if [ "$has_scope" -eq 1 ]; then
-          KUBE_FEATURE_WatchListClient=false command k9s "$@"
-        else
-          KUBE_FEATURE_WatchListClient=false command k9s -A "$@"
-        fi
-      }
+      ${k9sWrapper}
 
       # Krew PATH is set via home.sessionPath in zsh/default.nix
     '';
@@ -129,25 +134,7 @@ in {
       # K9s configuration
       export K9S_CONFIG_DIR="$HOME/.config/k9s"
 
-      k9s() {
-        local has_scope=0
-        local arg
-
-        for arg in "$@"; do
-          case "$arg" in
-            -A|--all-namespaces|-n|--namespace|--namespace=*)
-              has_scope=1
-              ;;
-          esac
-        done
-
-        # Disable client-go watch-list for k9s until it works against this cluster.
-        if [ "$has_scope" -eq 1 ]; then
-          KUBE_FEATURE_WatchListClient=false command k9s "$@"
-        else
-          KUBE_FEATURE_WatchListClient=false command k9s -A "$@"
-        fi
-      }
+      ${k9sWrapper}
     '';
   };
 }

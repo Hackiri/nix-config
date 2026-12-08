@@ -38,7 +38,6 @@ in {
         enable = true;
         arguments = ["-c"];
       };
-      extraOptions = ["--daemon"];
     };
 
     # home.sessionVariables only reaches interactive shells. The Emacs daemon and
@@ -241,7 +240,6 @@ in {
           '';
         }
         // lib.optionalAttrs pkgs.stdenv.isDarwin {
-          # Note: Emacs.app alias is handled by system-level mkalias in modules/system/darwin/activation.nix
           setupDoomLaunchers = lib.hm.dag.entryAfter ["writeBoundary"] ''
             echo "Setting up Doom Emacs launchers..."
 
