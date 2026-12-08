@@ -130,6 +130,9 @@
                   pkgs.nh
                   # `just check` runs tests/*.py and scripts/validate-sops.py here.
                   (pkgs.python3.withPackages (ps: [ps.pyyaml]))
+                  # tests/home-layout.sh sources the zsh direnv hook; CI's
+                  # Linux runner has no system zsh.
+                  pkgs.zsh
                 ];
               shellHook = ''
                 if git rev-parse --git-dir >/dev/null 2>&1; then
