@@ -1,7 +1,11 @@
 # macOS-specific profile - includes macOS desktop environment and tools
 # Inherits from layers/development.nix -> layers/foundation.nix
 # Adds macOS-specific applications, window management, and system integration.
-_: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   imports = [
     # Features: Development environment (includes minimal)
     ../layers/development.nix
@@ -9,6 +13,17 @@ _: {
     # Packages: macOS-specific packages
     ../../packages/platform/darwin.nix
   ];
+
+  # Point Nix-packaged fontconfig tools (fc-list, Emacs/Doom, ImageMagick, etc.)
+  # at macOS and nix-darwin font directories; nixpkgs' fontconfig ships without
+  # default <dir> entries on Darwin.
+  home.sessionVariables.FONTCONFIG_FILE = pkgs.makeFontsConf {
+    fontDirectories = [
+      "/System/Library/Fonts"
+      "/Library/Fonts"
+      "${config.home.homeDirectory}/Library/Fonts"
+    ];
+  };
 
   # nix-darwin installs fonts from modules/system/shared/fonts.nix system-wide.
   # Home Manager's Darwin target also derives a font bundle from every

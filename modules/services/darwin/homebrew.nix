@@ -94,7 +94,7 @@ in {
         "slp/krun/libkrunfw"
         "slp/krun/virglrenderer-krun"
         "slp/krun/libkrun"
-        "krunkit"
+        "slp/krun/krunkit"
       ];
 
       # GUI applications

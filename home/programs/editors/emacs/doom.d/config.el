@@ -43,8 +43,7 @@ This is a compatibility shim for packages expecting this function in Emacs 31."
 
 ;; Configure Nerd Icons to use SauceCodePro Nerd Font
 (after! nerd-icons
-  (setq nerd-icons-font-family "SauceCodePro Nerd Font")
-  (setq nerd-icons-font-names '("SauceCodePro Nerd Font")))
+  (setq nerd-icons-font-family "SauceCodePro Nerd Font"))
 
 
 ;; Language-specific settings
@@ -167,8 +166,9 @@ This is a compatibility shim for packages expecting this function in Emacs 31."
                       (append '(".pyc" ".pyo" ".bak" ".cache" ".pt.py" "html.py")
                               dired-omit-extensions))))))
 
-;; File backup settings
-(defvar backup-dir "~/.doom.d/backups")
+;; File backup settings (keep inside DOOMLOCALDIR so ~/.doom.d is never created)
+(defvar backup-dir
+  (expand-file-name "backups" (or (getenv "DOOMLOCALDIR") "~/.local/share/doom")))
 (make-directory backup-dir t)
 
 (setq backup-directory-alist
@@ -195,56 +195,56 @@ This is a compatibility shim for packages expecting this function in Emacs 31."
 (setq display-buffer-alist
       '(
         ;; Side windows for help, compilation, etc.
-        ("\*Help\*"
+        ("\\*Help\\*"
          (display-buffer-reuse-window display-buffer-in-side-window)
          (side . right)
          (window-width . 0.33)
          (reusable-frames . visible))
         
         ;; Documentation in side window
-        ((or "\*info\*" "\*Apropos\*" "\*eldoc\*")
+        ((or "\\*info\\*" "\\*Apropos\\*" "\\*eldoc\\*")
          (display-buffer-reuse-window display-buffer-in-side-window)
          (side . right)
          (window-width . 0.33)
          (reusable-frames . visible))
         
         ;; Keep compilation in bottom window
-        ("\*compilation\*"
+        ("\\*compilation\\*"
          (display-buffer-reuse-window display-buffer-in-direction)
          (direction . bottom)
          (window-height . 0.25)
          (reusable-frames . visible))
         
         ;; REPLs and terminals in bottom window
-        ((or "\*\(?:shell\|term\|vterm\)\*" "\*Python\*" "\*R\*")
+        ((or "\\*\\(?:shell\\|term\\|vterm\\)\\*" "\\*Python\\*" "\\*R\\*")
          (display-buffer-reuse-window display-buffer-at-bottom)
          (window-height . 0.25)
          (reusable-frames . visible))
         
         ;; Magit status in same window
-        ("\*magit: .*\*"
+        ("\\*magit: .*\\*"
          (display-buffer-same-window))
         
         ;; Magit process in bottom window
-        ("\*magit-process\*"
+        ("\\*magit-process\\*"
          (display-buffer-reuse-window display-buffer-at-bottom)
          (window-height . 0.2)
          (reusable-frames . visible))
         
         ;; Org source blocks in other window
-        ("\*Org Src.*\*"
+        ("\\*Org Src.*\\*"
          (display-buffer-reuse-window display-buffer-use-some-window)
          (inhibit-same-window . t))
         
         ;; Keep grep/search results in other window
-        ((or "\*grep\*" "\*ag search\*" "\*rg\*" "\*deadgrep\*")
+        ((or "\\*grep\\*" "\\*ag search\\*" "\\*rg\\*" "\\*deadgrep\\*")
          (display-buffer-reuse-window display-buffer-in-direction)
          (direction . right)
          (window-width . 0.5)
          (reusable-frames . visible))
         
         ;; Keep error lists in bottom window
-        ((or "\*Flycheck errors\*" "\*Flymake diagnostics.*\*")
+        ((or "\\*Flycheck errors\\*" "\\*Flymake diagnostics.*\\*")
          (display-buffer-reuse-window display-buffer-in-direction)
          (direction . bottom)
          (window-height . 0.15)

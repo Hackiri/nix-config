@@ -38,6 +38,15 @@ result="$(
       throw "Reviewed syncDoom activation hook is missing"
     else if home.services.emacs.package.outPath != home.programs.emacs.finalPackage.outPath then
       throw "Emacs daemon does not use programs.emacs.finalPackage"
+    else if builtins.hasAttr "com.apple.SoftwareUpdate" host.config.system.defaults.CustomSystemPreferences
+      || !(builtins.hasAttr "/Library/Preferences/com.apple.SoftwareUpdate" host.config.system.defaults.CustomSystemPreferences) then
+      throw "SoftwareUpdate CustomSystemPreferences must target /Library/Preferences/com.apple.SoftwareUpdate"
+    else if builtins.hasAttr "theme" home.programs.yazi.settings || home.programs.yazi.theme == {} then
+      throw "Yazi theme must live under programs.yazi.theme, not programs.yazi.settings"
+    else if !(builtins.hasAttr "FONTCONFIG_FILE" home.home.sessionVariables) then
+      throw "Darwin FONTCONFIG_FILE is not configured for Nix fontconfig tools"
+    else if builtins.any (brew: brew.name == "krunkit") host.config.homebrew.brews then
+      throw "Homebrew krunkit formula must be tap-qualified as slp/krun/krunkit"
     else if emacsSource.outputHash != "sha256-Clu4VvP7RK5kRsDTVNQCEMj9OcNQqlFyXdAZw5reGbw=" then
       throw "Doom source does not have the reviewed fixed-output hash"
     else if emacsSource.url != "https://github.com/doomemacs/doomemacs.git"

@@ -3,6 +3,7 @@
   home.packages = with pkgs; [
     # General code quality
     shellcheck # Static analysis tool for shell scripts
+    shfmt # Shell script formatter (used by editors and Doom :lang sh)
 
     # Nix-specific tools
     nixd # Language server for Nix

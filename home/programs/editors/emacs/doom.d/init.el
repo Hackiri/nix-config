@@ -10,7 +10,7 @@
 
  :ui
  doom
- doom-dashboard
+ dashboard
  doom-quit
  (emoji +unicode)
  hl-todo
@@ -54,7 +54,7 @@
  (magit +forge)
  pdf
  rgb
- ;; tree-sitter  ; Not needed - Emacs 31 has built-in tree-sitter support
+ tree-sitter
 
  :os
  macos

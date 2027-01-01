@@ -280,46 +280,51 @@ in {
         "${config.home.homeDirectory}/.config/emacs/bin"
       ];
 
-      packages = with pkgs; [
-        # Doom Emacs needs ripgrep with PCRE2 support (profiles provide plain ripgrep)
-        ripgrepPcre2
+      packages =
+        (with pkgs; [
+          # Doom Emacs needs ripgrep with PCRE2 support (profiles provide plain ripgrep)
+          ripgrepPcre2
 
-        # Emacs icon fonts
-        emacs-all-the-icons-fonts
+          # Emacs icon fonts
+          emacs-all-the-icons-fonts
 
-        # Font support
-        fontconfig
-        nerd-fonts.jetbrains-mono
+          # Font support
+          fontconfig
+          nerd-fonts.jetbrains-mono
 
-        # Emacs-specific dependencies
-        gnutls
-        zstd
-        sqlite
-        editorconfig-core-c
-        imagemagick
+          # Emacs-specific dependencies
+          gnutls
+          zstd
+          sqlite
+          editorconfig-core-c
+          imagemagick
 
-        # Doom Emacs tools
-        pandoc # Markdown processing
-        aspell # Spell checking
-        aspellDicts.en # English dictionary
-        graphviz # Org-roam graph visualization
+          # Doom Emacs tools
+          pandoc # Markdown processing
+          aspell # Spell checking
+          aspellDicts.en # English dictionary
+          graphviz # Org-roam graph visualization
 
-        # Language servers and formatters (emacs-specific)
-        nixfmt
-        prettier
-        typescript-language-server
+          # Language servers and formatters (emacs-specific)
+          nixfmt
+          prettier
+          typescript-language-server
 
-        # Python development tools (emacs-specific)
-        python314Packages.black
-        python314Packages.pyflakes
-        python314Packages.isort
-        pipenv
-        python314Packages.pytest
+          # Python development tools (emacs-specific)
+          python314Packages.black
+          python314Packages.pyflakes
+          python314Packages.isort
+          pipenv
+          python314Packages.pytest
 
-        # Web development tools (emacs-specific)
-        stylelint
-        js-beautify
-      ];
+          # Web development tools (emacs-specific)
+          stylelint
+          js-beautify
+        ])
+        ++ lib.optionals pkgs.stdenv.isDarwin [
+          # Provides `gls` expected by Doom Emacs :emacs dired on macOS
+          pkgs.coreutils-prefixed
+        ];
     };
   };
 }

@@ -23,7 +23,7 @@
         autoload -Uz compinit
         # (#q...) inside [[ ]] only globs with EXTENDED_GLOB (options.nix sets it later)
         setopt EXTENDED_GLOB
-        if [[ -n $ZSH_COMPDUMP(#qN.mh+24) ]]; then
+        if [[ ! -f "$ZSH_COMPDUMP" || -n $ZSH_COMPDUMP(#qN.mh+24) ]]; then
           compinit -d "$ZSH_COMPDUMP"
           # compinit rewrites the dump only when completions changed
           touch "$ZSH_COMPDUMP"

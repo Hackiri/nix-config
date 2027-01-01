@@ -8,6 +8,7 @@
     #--------------------------------------------------
     fastfetch # System information tool
     htop # Interactive process viewer
+    procs # Modern replacement for ps (used by `prs` alias)
 
     #--------------------------------------------------
     # File Processing & Archives

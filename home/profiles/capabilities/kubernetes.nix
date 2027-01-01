@@ -99,11 +99,10 @@ in {
 
       # Additional kubectl completions for custom aliases
       if command -v kubectl &> /dev/null; then
-        # Enable kubectl autocompletion for aliases not covered by oh-my-zsh
+        # Enable kubectl autocompletion for custom aliases
         compdef kns=kubectl
         compdef kgaa=kubectl
         compdef kgpsn=kubectl
-        compdef krestartpo=kubectl
       fi
 
       # K9s configuration

@@ -75,7 +75,7 @@
 
       # Podman
       pps = "podman ps --format 'table {{ .Names }}\t{{ .Status }}' --sort names";
-      pclean = "podman ps -a | grep -v 'CONTAINER\|_config\|_data\|_run' | cut -c-12 | xargs podman rm 2>/dev/null";
+      pclean = "podman ps -a | grep -Ev 'CONTAINER|_config|_data|_run' | cut -c-12 | xargs podman rm 2>/dev/null";
       piclean = "podman image prune -f";
       pi = "podman images";
       pcomp = "podman-compose";
