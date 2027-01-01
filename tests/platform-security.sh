@@ -33,7 +33,11 @@ result="$(
     else if host.config.homebrew.onActivation.cleanup != "uninstall" then
       throw "Homebrew cleanup is not the reviewed uninstall mode (zap would delete app support files)"
     else if builtins.elem "installDoomEmacs" activationNames || builtins.elem "syncDoomPackages" activationNames then
-      throw "Doom installation or sync still runs during activation"
+      throw "Legacy Doom activation hook remains"
+    else if !(builtins.elem "syncDoom" activationNames) then
+      throw "Reviewed syncDoom activation hook is missing"
+    else if home.services.emacs.package.outPath != home.programs.emacs.finalPackage.outPath then
+      throw "Emacs daemon does not use programs.emacs.finalPackage"
     else if emacsSource.outputHash != "sha256-Clu4VvP7RK5kRsDTVNQCEMj9OcNQqlFyXdAZw5reGbw=" then
       throw "Doom source does not have the reviewed fixed-output hash"
     else if emacsSource.url != "https://github.com/doomemacs/doomemacs.git"
@@ -58,7 +62,12 @@ grep -q 'rev = "bd38d60b0179dea62cae63ea2cccf376ef65f11f";' "$emacs_module" ||
   fail "Doom revision pin is missing"
 grep -q 'hash = "sha256-' "$emacs_module" || fail "Doom fixed-output hash is missing"
 ! grep -Eq 'git clone|git ls-remote|syncDoomPackages' "$emacs_module" ||
-  fail "activation-time Doom network/package operation remains"
+  fail "Doom framework clone or legacy sync hook remains in activation"
+grep -Fq 'if [[ -v DRY_RUN ]]; then' "$emacs_module" ||
+  fail "syncDoom activation hook is missing DRY_RUN guard"
+# shellcheck disable=SC2016
+grep -Fq 'elif ! "$EMACSDIR/bin/doom" sync; then' "$emacs_module" ||
+  fail "syncDoom activation hook does not run pinned doom sync non-fatally"
 ! grep -q 'com.apple.quarantine' "$homebrew_module" ||
   fail "LibreWolf quarantine stripping remains"
 grep -q 'MAS installs are mutable and non-reproducible' "$homebrew_module" ||

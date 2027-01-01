@@ -21,6 +21,10 @@ check-native:
 check-all-systems:
     nix flake check . --all-systems --no-build --no-update-lock-file
 
+# Build the Darwin system derivation on macOS (nix flake check skips darwinConfigurations)
+check-darwin:
+    nix build .#darwinConfigurations.mbp2.system --no-link --no-update-lock-file
+
 # Authoritative local and CI validation (run once on Linux in CI)
 check:
     nix develop . --no-update-lock-file --command just _check
@@ -32,6 +36,9 @@ _check:
 
     just check-native
     just check-all-systems
+    if [[ "$(uname -s)" == "Darwin" ]]; then
+      just check-darwin
+    fi
     python3 tests/test-ci-validation.py
     python3 tests/test-sops-structure.py
     bash scripts/validate-sops.sh

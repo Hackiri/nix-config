@@ -1,7 +1,7 @@
 # macOS-specific packages - only available or needed on Darwin
 # Imported by: home/profiles/platforms/darwin.nix
 #
-# AeroSpace + JankyBorders installed via Homebrew (see modules/services/darwin/homebrew.nix)
+# Optional AeroSpace + JankyBorders taps are wired in modules/services/darwin/homebrew.nix
 # GUI applications installed via Homebrew (see modules/services/darwin/homebrew.nix)
 {pkgs, ...}: {
   home.packages = with pkgs; [

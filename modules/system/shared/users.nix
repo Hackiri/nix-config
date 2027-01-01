@@ -13,7 +13,10 @@
     findutils # find, locate, updatedb, xargs
   ];
 
-  # Common user settings that apply to both Darwin and NixOS
+  # Common user settings that apply to both Darwin and NixOS.
+  # On Darwin, users.knownUsers is intentionally omitted for admin accounts
+  # (per nix-darwin guidance), so macOS retains /bin/zsh while setting shell
+  # here still enforces programs.zsh.enable via nix-darwin assertions.
   users.users.${username} = {
     description = username;
     shell = pkgs.zsh;

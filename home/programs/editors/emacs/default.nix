@@ -33,7 +33,7 @@ in {
     # Emacs daemon service for macOS
     services.emacs = {
       enable = true;
-      package = pkgs.emacs;
+      package = config.programs.emacs.finalPackage;
       client = {
         enable = true;
         arguments = ["-c"];
@@ -253,7 +253,7 @@ in {
             export DOOMDIR="$HOME/.config/doom"
             export DOOMLOCALDIR="$HOME/.local/share/doom"
             export PATH="$EMACSDIR/bin:$PATH"
-            exec "${pkgs.emacs}/bin/emacs"
+            exec "${config.programs.emacs.finalPackage}/bin/emacs"
             EOF
             chmod +x "$doom_launcher"
             echo "Created Doom Emacs launcher script at '$doom_launcher'"
@@ -264,7 +264,7 @@ in {
             export EMACSDIR="$HOME/.config/emacs"
             export DOOMDIR="$HOME/.config/doom"
             export DOOMLOCALDIR="$HOME/.local/share/doom"
-            export PATH="$EMACSDIR/bin:${pkgs.emacs}/bin:${pkgs.git}/bin:${pkgs.ripgrep}/bin:${pkgs.fd}/bin:$PATH"
+            export PATH="$EMACSDIR/bin:${pkgs.emacs}/bin:${pkgs.git}/bin:${ripgrepPcre2}/bin:${pkgs.fd}/bin:$PATH"
             doom sync
             echo "Press any key to close this window"
             read -k 1

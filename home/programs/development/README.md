@@ -110,11 +110,11 @@ If direnv environments fail to load:
 2. Verify flake.nix syntax: `nix flake check`
 3. Clear the direnv layout dir: `rm -rf "$(direnv_layout_dir)"` and re-enter the directory
 
-### Git Hook Issues (SOPS mode)
+### Git Identity Issues (SOPS mode)
 
-If git hooks fail:
+If git identity fails to load:
 
-1. Check sops secrets exist: `ls ~/.config/git/`
+1. Check rendered sops git identity exists: `ls -l ~/.config/sops-nix/secrets/rendered/git-identity`
 2. Verify age key: `ls ~/.config/sops/age/keys.txt`
 3. Test sops decryption: `sops -d secrets/secrets.yaml`
 
